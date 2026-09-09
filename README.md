@@ -1,29 +1,29 @@
 # Entity Mapper
 
-<img src="https://raw.githubusercontent.com/butsify/ha-entitymapping/main/custom_components/ui_entity_mapper/brand/icon.png" alt="Entity Mapper logo" width="96" height="96" />
+<img src="https://raw.githubusercontent.com/butsify/ha-entitymapping/main/custom_components/ui_entity_mapper/brand/logo.svg" alt="Entity Mapper logo" width="96" height="96" />
 
 A HACS-installable Home Assistant custom integration that lets you create
-rule-based mappings between entities entirely through the UI â€” no YAML
+rule-based mappings between entities entirely through the UI — no YAML
 automations required.
 
 ---
 
 ## Features
 
-- **Full UI management** â€” create, edit, and delete mappings directly from Settings â†’ Devices & Services.
-- **Five mapping modes** â€” boolean mirror, numeric pass-through, numeric scaled, numeric threshold, and light mirror.
-- **Lock entity support** â€” boolean mirror and numeric threshold modes support `lock` as source and target.
-- **Bidirectional support** â€” propagate state changes in both directions with built-in ping-pong loop prevention.
-- **Configurable retry** â€” retry a failed command up to *N* times after a configurable delay.
-- **Per-mapping dashboard device** â€” each mapping appears as its own device with enabled-switch, last-result sensor, success/failure counters, last-error text, and a run-once button.
-- **Services** â€” reload, enable, disable, run-once, export, and import mappings programmatically.
+- **Full UI management** — create, edit, and delete mappings directly from Settings → Devices & Services.
+- **Five mapping modes** — boolean mirror, numeric pass-through, numeric scaled, numeric threshold, and light mirror.
+- **Lock entity support** — boolean mirror and numeric threshold modes support `lock` as source and target.
+- **Bidirectional support** — propagate state changes in both directions with built-in ping-pong loop prevention.
+- **Configurable retry** — retry a failed command up to *N* times after a configurable delay.
+- **Per-mapping dashboard device** — each mapping appears as its own device with enabled-switch, last-result sensor, success/failure counters, last-error text, and a run-once button.
+- **Services** — reload, enable, disable, run-once, export, and import mappings programmatically.
 
 ---
 
 ## Installation via HACS
 
 1. Open HACS in your Home Assistant instance.
-2. Click the **â‹® menu** â†’ **Custom repositories**.
+2. Click the **⋮ menu** → **Custom repositories**.
 3. Add `https://github.com/butsify/ha-entitymapping` as type **Integration**.
 4. Search for **Entity Mapper** and click **Download**.
 5. Restart Home Assistant.
@@ -32,11 +32,11 @@ automations required.
 
 ## Creating a Mapping
 
-1. Go to **Settings â†’ Devices & Services**.
+1. Go to **Settings → Devices & Services**.
 2. Find the **Entity Mapper** integration card and click **+ Add service**.
 3. Fill in the three-step form:
 
-**Step 1 â€” Basic settings**
+**Step 1 — Basic settings**
 
 | Field | Description |
 |---|---|
@@ -64,8 +64,8 @@ Fill in the mode-specific transform parameters (e.g. threshold, scale range, inv
 Each mapping appears as a service under the **Entity Mapper** integration card:
 
 - **Edit** (pencil icon) — opens the three-step form pre-filled with current values.
-- **Delete** (three-dot menu â†’ Delete) â€” permanently removes the mapping and all its entities.
-- **Enable/Disable** â€” use the `Enabled` switch on the mapping's device card, or the `enabled` field when editing.
+- **Delete** (three-dot menu → Delete) — permanently removes the mapping and all its entities.
+- **Enable/Disable** — use the `Enabled` switch on the mapping's device card, or the `enabled` field when editing.
 
 ---
 
@@ -77,12 +77,12 @@ Mirrors the on/off (or locked/unlocked) state of the source to the target.
 
 - **Source domains:** `binary_sensor`, `switch`, `light`, `lock`
 - **Target domains:** `switch`, `light`, `lock`
-- **Transform:** `Invert output` â€” reverses the state before writing
+- **Transform:** `Invert output` — reverses the state before writing
 
 ```
-source ON     â†’  target turn_on  (or lock)
-source OFF    â†’  target turn_off (or unlock)
-source locked â†’  target lock
+source ON     →  target turn_on  (or lock)
+source OFF    →  target turn_off (or unlock)
+source locked →  target lock
 ```
 
 ---
@@ -104,7 +104,7 @@ Linearly maps the source value from `[input_min, input_max]` to `[output_min, ou
 - **Target domains:** `number`, `light`
 - **Transform options:** `Invert output`, `Round to nearest integer`
 
-**Example:** `sensor.brightness_x â†’ light.terrace` (0â€“1000 lux â†’ 0â€“255 brightness)
+**Example:** `sensor.brightness_x → light.terrace` (0–1000 lux → 0–255 brightness)
 
 ---
 
@@ -115,7 +115,7 @@ Turns the target **on** when `source >= threshold`, **off** otherwise.
 - **Source domains:** `sensor`, `number`
 - **Target domains:** `switch`, `light`, `lock`
 
-**Example:** `sensor.co2_ppm â†’ switch.ventilation` (threshold 800)
+**Example:** `sensor.co2_ppm → switch.ventilation` (threshold 800)
 
 ---
 
@@ -133,7 +133,7 @@ Mirrors on/off and optionally brightness and colour temperature from one light t
 
 ### Unidirectional
 
-State changes flow **source â†’ target** only.
+State changes flow **source → target** only.
 
 ### Bidirectional
 
