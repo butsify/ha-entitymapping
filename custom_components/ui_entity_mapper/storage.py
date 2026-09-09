@@ -1,4 +1,4 @@
-"""Type definitions for UI Entity Mapper."""
+"""Type definitions for Entity Mapper."""
 from __future__ import annotations
 
 from typing import TypedDict

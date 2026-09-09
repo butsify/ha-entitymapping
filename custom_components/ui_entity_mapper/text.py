@@ -1,4 +1,4 @@
-"""Text platform for UI Entity Mapper.
+"""Text platform for Entity Mapper.
 
 One read-only text entity per mapping displays the last error message
 produced by that mapping's execution.  The MappingManager writes to it
@@ -55,7 +55,7 @@ class MappingLastErrorText(TextEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, mapping["id"])},
             name=mapping["name"],
-            manufacturer="UI Entity Mapper",
+            manufacturer="Entity Mapper",
             model="Mapping Engine",
             entry_type=DeviceEntryType.SERVICE,
         )

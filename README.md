@@ -1,4 +1,6 @@
-# UI Entity Mapper
+# Entity Mapper
+
+<img src="custom_components/ui_entity_mapper/brand/logo.svg" alt="Entity Mapper logo" width="96" height="96" />
 
 A HACS-installable Home Assistant custom integration that lets you create
 rule-based mappings between entities entirely through the UI â€” no YAML
@@ -23,7 +25,7 @@ automations required.
 1. Open HACS in your Home Assistant instance.
 2. Click the **â‹® menu** â†’ **Custom repositories**.
 3. Add `https://github.com/butsify/ha-entitymapping` as type **Integration**.
-4. Search for **UI Entity Mapper** and click **Download**.
+4. Search for **Entity Mapper** and click **Download**.
 5. Restart Home Assistant.
 
 ---
@@ -31,7 +33,7 @@ automations required.
 ## Creating a Mapping
 
 1. Go to **Settings â†’ Devices & Services**.
-2. Find the **UI Entity Mapper** integration card and click **+ Add service**.
+2. Find the **Entity Mapper** integration card and click **+ Add service**.
 3. Fill in the three-step form:
 
 **Step 1 â€” Basic settings**
@@ -59,7 +61,7 @@ Fill in the mode-specific transform parameters (e.g. threshold, scale range, inv
 
 ## Managing Existing Mappings
 
-Each mapping appears as a service under the **UI Entity Mapper** integration card:
+Each mapping appears as a service under the **Entity Mapper** integration card:
 
 - **Edit** (pencil icon) — opens the three-step form pre-filled with current values.
 - **Delete** (three-dot menu â†’ Delete) â€” permanently removes the mapping and all its entities.

@@ -1,4 +1,4 @@
-﻿"""UI Entity Mapper - integration entry point.
+﻿"""Entity Mapper - integration entry point.
 
 Each config entry represents one mapping. Responsibilities:
   - Create / tear down MappingManager on config-entry setup / unload.
@@ -64,7 +64,7 @@ async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a UI Entity Mapper config entry."""
+    """Unload a Entity Mapper config entry."""
     manager: MappingManager = hass.data[DOMAIN][entry.entry_id]["manager"]
     await manager.async_teardown()
 

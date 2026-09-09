@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Entity Mapper logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#29B6F6"/>
+      <stop offset="1" stop-color="#0D47A1"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="256" height="256" rx="56" fill="url(#bg)"/>
+
+  <!-- connection line between the two entity nodes -->
+  <path d="M 74 100 C 108 100, 108 100, 128 128 C 148 156, 148 156, 182 156"
+        fill="none" stroke="#E3F2FD" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- arrowhead pointing to the target node -->
+  <path d="M 168 142 L 186 156 L 168 170" fill="none" stroke="#E3F2FD"
+        stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- source entity node -->
+  <circle cx="70" cy="96" r="30" fill="#FFFFFF"/>
+  <circle cx="70" cy="96" r="12" fill="#0D47A1"/>
+
+  <!-- target entity node -->
+  <circle cx="186" cy="160" r="30" fill="#FFFFFF"/>
+  <circle cx="186" cy="160" r="12" fill="#0D47A1"/>
+
+  <!-- transform badge in the middle of the link -->
+  <rect x="112" y="112" width="32" height="32" rx="8" fill="#FFC107" transform="rotate(45 128 128)"/>
+</svg>

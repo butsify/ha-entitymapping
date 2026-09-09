@@ -1,4 +1,4 @@
-"""Constants for UI Entity Mapper."""
+"""Constants for Entity Mapper."""
 from __future__ import annotations
 
 from enum import StrEnum

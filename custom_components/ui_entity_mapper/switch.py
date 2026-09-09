@@ -1,4 +1,4 @@
-"""Switch platform for UI Entity Mapper.
+"""Switch platform for Entity Mapper.
 
 One MappingEnabledSwitch entity per configured mapping, placed on the
 shared integration device.  Turning the switch on/off persists the change
@@ -51,7 +51,7 @@ class MappingEnabledSwitch(SwitchEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, mapping["id"])},
             name=mapping["name"],
-            manufacturer="UI Entity Mapper",
+            manufacturer="Entity Mapper",
             model="Mapping Engine",
             entry_type=DeviceEntryType.SERVICE,
         )

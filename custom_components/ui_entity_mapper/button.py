@@ -1,4 +1,4 @@
-"""Button platform for UI Entity Mapper.
+"""Button platform for Entity Mapper.
 
 One button entity per mapping lets the user manually trigger a mapping
 from the dashboard or via automations, regardless of the source entity's
@@ -51,7 +51,7 @@ class MappingRunOnceButton(ButtonEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, mapping["id"])},
             name=mapping["name"],
-            manufacturer="UI Entity Mapper",
+            manufacturer="Entity Mapper",
             model="Mapping Engine",
             entry_type=DeviceEntryType.SERVICE,
         )

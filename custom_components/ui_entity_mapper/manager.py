@@ -1,4 +1,4 @@
-"""Mapping manager for UI Entity Mapper.
+"""Mapping manager for Entity Mapper.
 
 The MappingManager is the runtime engine of the integration.  It:
   - Registers HA state-change listeners for all source (and bidirectional

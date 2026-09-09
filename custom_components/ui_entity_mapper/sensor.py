@@ -1,4 +1,4 @@
-"""Sensor platform for UI Entity Mapper.
+"""Sensor platform for Entity Mapper.
 
 Three diagnostic sensors are created per mapping:
   - Last Result  : "success" / "failure" / "pending"
@@ -56,7 +56,7 @@ class _MappingBaseSensor(SensorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, mapping["id"])},
             name=mapping["name"],
-            manufacturer="UI Entity Mapper",
+            manufacturer="Entity Mapper",
             model="Mapping Engine",
             entry_type=DeviceEntryType.SERVICE,
         )

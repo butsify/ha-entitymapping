@@ -1,6 +1,6 @@
 reload:
   name: Reload
-  description: Reload the UI Entity Mapper integration, re-reading all mapping configurations from storage.
+  description: Reload the Entity Mapper integration, re-reading all mapping configurations from storage.
 
 enable_mapping:
   name: Enable Mapping

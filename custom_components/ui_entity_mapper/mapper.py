@@ -1,4 +1,4 @@
-"""Pure mapping logic for UI Entity Mapper.
+"""Pure mapping logic for Entity Mapper.
 
 This module is intentionally free of HA service calls — it only *computes*
 what service call should be made, keeping business logic easy to unit-test.

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Neue Zuordnung",
-        "description": "Quell-/Zielentitat und Zuordnungsmodus auswahlen. Alle Modi werden zunachst angezeigt; bei einer inkompatiblen Auswahl werden beim nachsten Versuch nur gultige Modi angeboten.",
+        "description": "Quell- und Zielentitat sowie Grundeinstellungen auswahlen.",
         "data": {
           "name": "Name der Zuordnung",
           "source_entity": "Quellentitat",
@@ -11,13 +11,19 @@
           "direction": "Richtung",
           "enabled": "Aktiviert",
           "prevent_loop": "Ruckkopplungsschleifen verhindern (empfohlen)",
-          "retry_delay_seconds": "Wiederholungsverzogenung in Sekunden (0 = keine Wiederholung)",
-          "max_retries": "Maximale Wiederholungsversuche (0 = keine Wiederholung)",
-          "mode": "Zuordnungsmodus"
+          "retry_delay_seconds": "Wiederholungsverzogerung in Sekunden (0 = keine Wiederholung)",
+          "max_retries": "Maximale Wiederholungsversuche (0 = keine Wiederholung)"
         },
         "data_description": {
           "retry_delay_seconds": "Wenn die Zielentitat den gewunschten Zustand nicht erreicht, nach dieser Anzahl Sekunden erneut versuchen.",
           "max_retries": "Maximale Anzahl von Wiederholungsversuchen. 0 deaktiviert Wiederholungen."
+        }
+      },
+      "mode": {
+        "title": "Neue Zuordnung — Modus",
+        "description": "Zuordnungsmodus auswahlen. Es werden nur Modi angezeigt, die mit **{source_domain}** → **{target_domain}** kompatibel sind.",
+        "data": {
+          "mode": "Zuordnungsmodus"
         }
       },
       "transform": {
@@ -37,7 +43,7 @@
       }
     },
     "error": {
-      "no_valid_modes": "Fur die gewahlte Quell-/Zielkombination gibt es keine kompatiblen Zuordnungsmodi.",
+      "no_valid_modes": "Fur die gewahlte Quell-/Zielkombination gibt es keine kompatiblen Zuordnungsmodi. Bitte zuruckgehen und eine andere Entitatenkombination wahlen.",
       "invalid_source_for_mode": "Die Domane der Quellentitat ist mit dem gewahlten Modus nicht kompatibel.",
       "invalid_target_for_mode": "Die Domane der Zielentitat ist mit dem gewahlten Modus nicht kompatibel."
     }
@@ -46,7 +52,7 @@
     "step": {
       "init": {
         "title": "Zuordnung bearbeiten",
-        "description": "Einstellungen andern. Bei geanderten Entitaten bitte einen kompatiblen Modus neu auswahlen.",
+        "description": "Quelle, Ziel und Grundeinstellungen andern.",
         "data": {
           "name": "Name der Zuordnung",
           "source_entity": "Quellentitat",
@@ -54,8 +60,14 @@
           "direction": "Richtung",
           "enabled": "Aktiviert",
           "prevent_loop": "Ruckkopplungsschleifen verhindern",
-          "retry_delay_seconds": "Wiederholungsverzogenung in Sekunden (0 = keine Wiederholung)",
-          "max_retries": "Maximale Wiederholungsversuche (0 = keine Wiederholung)",
+          "retry_delay_seconds": "Wiederholungsverzogerung in Sekunden (0 = keine Wiederholung)",
+          "max_retries": "Maximale Wiederholungsversuche (0 = keine Wiederholung)"
+        }
+      },
+      "mode": {
+        "title": "Zuordnung bearbeiten — Modus",
+        "description": "Zuordnungsmodus auswahlen. Es werden nur Modi angezeigt, die mit **{source_domain}** → **{target_domain}** kompatibel sind.",
+        "data": {
           "mode": "Zuordnungsmodus"
         }
       },
@@ -76,7 +88,7 @@
       }
     },
     "error": {
-      "no_valid_modes": "Fur die gewahlte Quell-/Zielkombination gibt es keine kompatiblen Zuordnungsmodi.",
+      "no_valid_modes": "Fur die gewahlte Quell-/Zielkombination gibt es keine kompatiblen Zuordnungsmodi. Bitte zuruckgehen und eine andere Entitatenkombination wahlen.",
       "invalid_source_for_mode": "Die Domane der Quellentitat ist mit dem gewahlten Modus nicht kompatibel.",
       "invalid_target_for_mode": "Die Domane der Zielentitat ist mit dem gewahlten Modus nicht kompatibel."
     }

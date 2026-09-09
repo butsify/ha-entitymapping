@@ -1,4 +1,4 @@
-"""Diagnostics support for UI Entity Mapper."""
+"""Diagnostics support for Entity Mapper."""
 from __future__ import annotations
 
 from typing import Any
@@ -13,7 +13,7 @@ from .manager import MappingManager
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, config_entry: ConfigEntry
 ) -> dict[str, Any]:
-    """Return diagnostics data for a UI Entity Mapper config entry."""
+    """Return diagnostics data for a Entity Mapper config entry."""
     entry_data = hass.data.get(DOMAIN, {}).get(config_entry.entry_id, {})
     manager: MappingManager | None = entry_data.get("manager")
 

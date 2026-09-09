@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "New Mapping",
-        "description": "Select source/target entities and a mapping mode. Only modes compatible with the chosen domains are shown after the first validation.",
+        "description": "Select the source and target entity plus the base settings.",
         "data": {
           "name": "Mapping name",
           "source_entity": "Source entity",
@@ -12,12 +12,18 @@
           "enabled": "Enabled",
           "prevent_loop": "Prevent feedback loops (recommended)",
           "retry_delay_seconds": "Retry delay in seconds (0 = no retry)",
-          "max_retries": "Maximum retry attempts (0 = no retry)",
-          "mode": "Mapping mode"
+          "max_retries": "Maximum retry attempts (0 = no retry)"
         },
         "data_description": {
           "retry_delay_seconds": "If the target does not reach the desired state, retry after this many seconds.",
           "max_retries": "Maximum number of retry attempts. 0 disables retries even if a delay is set."
+        }
+      },
+      "mode": {
+        "title": "New Mapping — Mode",
+        "description": "Choose a mapping mode. Only modes compatible with **{source_domain}** → **{target_domain}** are shown.",
+        "data": {
+          "mode": "Mapping mode"
         }
       },
       "transform": {
@@ -37,7 +43,7 @@
       }
     },
     "error": {
-      "no_valid_modes": "No compatible mapping modes exist for the selected source / target combination. Please choose a different pair of entities.",
+      "no_valid_modes": "No compatible mapping modes exist for the selected source / target combination. Please go back and choose a different pair of entities.",
       "invalid_source_for_mode": "The source entity domain is not compatible with the selected mode.",
       "invalid_target_for_mode": "The target entity domain is not compatible with the selected mode."
     }
@@ -46,7 +52,7 @@
     "step": {
       "init": {
         "title": "Edit Mapping",
-        "description": "Modify settings. If you change the entities, re-select a compatible mode.",
+        "description": "Modify the source, target and base settings.",
         "data": {
           "name": "Mapping name",
           "source_entity": "Source entity",
@@ -55,7 +61,13 @@
           "enabled": "Enabled",
           "prevent_loop": "Prevent feedback loops",
           "retry_delay_seconds": "Retry delay in seconds (0 = no retry)",
-          "max_retries": "Maximum retry attempts (0 = no retry)",
+          "max_retries": "Maximum retry attempts (0 = no retry)"
+        }
+      },
+      "mode": {
+        "title": "Edit Mapping — Mode",
+        "description": "Choose a mapping mode. Only modes compatible with **{source_domain}** → **{target_domain}** are shown.",
+        "data": {
           "mode": "Mapping mode"
         }
       },
@@ -76,7 +88,7 @@
       }
     },
     "error": {
-      "no_valid_modes": "No compatible mapping modes exist for the selected source / target combination. Please choose a different pair of entities.",
+      "no_valid_modes": "No compatible mapping modes exist for the selected source / target combination. Please go back and choose a different pair of entities.",
       "invalid_source_for_mode": "The source entity domain is not compatible with the selected mode.",
       "invalid_target_for_mode": "The target entity domain is not compatible with the selected mode."
     }
@@ -112,7 +124,7 @@
   "services": {
     "reload": {
       "name": "Reload",
-      "description": "Reload the UI Entity Mapper integration, re-reading all mapping configurations."
+      "description": "Reload the Entity Mapper integration, re-reading all mapping configurations."
     },
     "enable_mapping": {
       "name": "Enable Mapping",
