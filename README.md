@@ -1,6 +1,6 @@
 # Entity Mapper
 
-<img src="custom_components/ui_entity_mapper/brand/logo.svg" alt="Entity Mapper logo" width="96" height="96" />
+<img src="custom_components/ui_entity_mapper/brand/icon.png" alt="Entity Mapper logo" width="96" height="96" />
 
 A HACS-installable Home Assistant custom integration that lets you create
 rule-based mappings between entities entirely through the UI â€” no YAML
