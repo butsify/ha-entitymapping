@@ -33,6 +33,7 @@ async def async_get_config_entry_diagnostics(
             "target_entity": mapping["target_entity"],
             "mode": mapping["mode"],
             "direction": mapping["direction"],
+            "use_loxone_websocket": mapping.get("use_loxone_websocket", False),
             "retry_delay_seconds": mapping.get("retry_delay_seconds", 0),
             "max_retries": mapping.get("max_retries", 1),
             "prevent_loop": mapping.get("prevent_loop", True),

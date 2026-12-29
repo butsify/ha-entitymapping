@@ -30,6 +30,7 @@ from .const import (
 )
 from .mapper import (
     ServiceCall,
+    build_loxone_ws_call,
     check_boolean_target_reached,
     check_numeric_target_reached,
     check_text_target_reached,
@@ -120,7 +121,10 @@ class MappingManager:
             ).strip()
             if secondary:
                 sources.add(secondary)
-        elif mapping["direction"] == Direction.BIDIRECTIONAL:
+        elif (
+            mapping["direction"] == Direction.BIDIRECTIONAL
+            and not mapping.get("use_loxone_websocket", False)
+        ):
             targets_bidir.add(mapping["target_entity"])
 
         if sources:
@@ -289,10 +293,15 @@ class MappingManager:
         # Compute the service call
         mode = mapping["mode"]
         transform = mapping.get("transform", {})
+        use_loxone_ws = bool(mapping.get("use_loxone_websocket", False))
 
         if mode == MappingMode.EVENT_TO_NUMBER:
             await self._process_event_to_number(
-                mapping_id, source_state_obj, actual_target, transform
+                mapping_id,
+                source_state_obj,
+                actual_target,
+                transform,
+                use_loxone_websocket=use_loxone_ws,
             )
             return
 
@@ -305,6 +314,7 @@ class MappingManager:
                 actual_source,
                 actual_target,
                 transform,
+                use_loxone_websocket=use_loxone_ws,
             )
 
         if call is None:
@@ -382,6 +392,11 @@ class MappingManager:
         target_entity_id: str,
     ) -> bool:
         """Return True if the target is already in the expected state/value."""
+        if mapping.get("use_loxone_websocket", False):
+            # Loxone websocket command is fire-and-forget — assume reached to
+            # avoid unnecessary retries.
+            return True
+
         mode = mapping["mode"]
         _domain, service, data = call
 
@@ -512,6 +527,8 @@ class MappingManager:
         source_state_obj: Any,
         target_entity_id: str,
         transform: dict[str, Any],
+        *,
+        use_loxone_websocket: bool = False,
     ) -> None:
         """Handle a button/remote event with pulse reset or hold-until-release."""
         mapping = self.get_mapping()
@@ -523,7 +540,11 @@ class MappingManager:
         )
 
         event_action = compute_event_to_number_action(
-            source_state_obj, target_entity_id, transform, is_secondary=is_secondary
+            source_state_obj,
+            target_entity_id,
+            transform,
+            is_secondary=is_secondary,
+            use_loxone_websocket=use_loxone_websocket,
         )
         if event_action is None:
             return
@@ -571,9 +592,9 @@ class MappingManager:
 
         reset_val = float(transform.get("reset_value", 0))
         reset_call: ServiceCall = (
-            "number",
-            "set_value",
-            {"entity_id": target_entity_id, "value": reset_val},
+            build_loxone_ws_call(target_entity_id, reset_val)
+            if use_loxone_websocket
+            else ("number", "set_value", {"entity_id": target_entity_id, "value": reset_val})
         )
         if behavior == "pulse":
             delay_s = max(0.05, float(transform.get("pulse_duration_ms", 300)) / 1000.0)

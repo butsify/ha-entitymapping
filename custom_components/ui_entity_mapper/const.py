@@ -61,4 +61,23 @@ MODE_VALID_TARGET_DOMAINS: dict[str, list[str]] = {
 ALL_SOURCE_DOMAINS = ["binary_sensor", "switch", "sensor", "number", "light", "lock", "text", "input_text", "event"]
 
 # All target domains that can appear in the entity selector
-ALL_TARGET_DOMAINS = ["switch", "number", "light", "lock", "text", "input_text", "sensor"]
+ALL_TARGET_DOMAINS = ["switch", "number", "light", "lock", "text", "input_text", "sensor", "binary_sensor"]
+
+# Loxone WebSocket transport: sends via loxone.event_websocket_command(device=..., value=...)
+# so any Loxone entity (including read-only sensor/binary_sensor) can be selected from the dropdown.
+LOXONE_WS_TARGET_DOMAINS: list[str] = [
+    "sensor",
+    "binary_sensor",
+    "switch",
+    "number",
+    "text",
+    "input_text",
+]
+LOXONE_WS_COMPATIBLE_MODES: list[str] = [
+    MappingMode.BOOLEAN_MIRROR,
+    MappingMode.NUMERIC_PASSTHROUGH,
+    MappingMode.NUMERIC_SCALED,
+    MappingMode.NUMERIC_THRESHOLD,
+    MappingMode.TEXT_PASSTHROUGH,
+    MappingMode.EVENT_TO_NUMBER,
+]

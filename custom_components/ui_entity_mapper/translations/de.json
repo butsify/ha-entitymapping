@@ -9,12 +9,14 @@
           "source_entity": "Quellentitat",
           "target_entity": "Zielentitat",
           "direction": "Richtung",
+          "use_loxone_websocket": "Über Loxone WebSocket senden",
           "enabled": "Aktiviert",
           "prevent_loop": "Ruckkopplungsschleifen verhindern (empfohlen)",
           "retry_delay_seconds": "Wiederholungsverzogerung in Sekunden (0 = keine Wiederholung)",
           "max_retries": "Maximale Wiederholungsversuche (0 = keine Wiederholung)"
         },
         "data_description": {
+          "use_loxone_websocket": "Nur unidirektional: sendet Werte über loxone.event_websocket_command, sodass auch schreibgeschützte Loxone-Entitäten (sensor/binary_sensor) direkt per Dropdown als Ziel funktionieren.",
           "retry_delay_seconds": "Wenn die Zielentitat den gewunschten Zustand nicht erreicht, nach dieser Anzahl Sekunden erneut versuchen.",
           "max_retries": "Maximale Anzahl von Wiederholungsversuchen. 0 deaktiviert Wiederholungen."
         }
@@ -76,10 +78,14 @@
           "source_entity": "Quellentitat",
           "target_entity": "Zielentitat",
           "direction": "Richtung",
+          "use_loxone_websocket": "Über Loxone WebSocket senden",
           "enabled": "Aktiviert",
           "prevent_loop": "Ruckkopplungsschleifen verhindern",
           "retry_delay_seconds": "Wiederholungsverzogerung in Sekunden (0 = keine Wiederholung)",
           "max_retries": "Maximale Wiederholungsversuche (0 = keine Wiederholung)"
+        },
+        "data_description": {
+          "use_loxone_websocket": "Nur unidirektional: sendet Werte über loxone.event_websocket_command, sodass auch schreibgeschützte Loxone-Entitäten (sensor/binary_sensor) direkt per Dropdown als Ziel funktionieren."
         }
       },
       "mode": {

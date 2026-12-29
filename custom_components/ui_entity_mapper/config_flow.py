@@ -23,6 +23,8 @@ from .const import (
     ALL_SOURCE_DOMAINS,
     ALL_TARGET_DOMAINS,
     DOMAIN,
+    LOXONE_WS_COMPATIBLE_MODES,
+    LOXONE_WS_TARGET_DOMAINS,
     Direction,
     MappingMode,
     MODE_VALID_SOURCE_DOMAINS,
@@ -40,8 +42,21 @@ def _get_entity_domain(entity_id: str) -> str:
     return entity_id.split(".")[0] if "." in entity_id else ""
 
 
-def _get_valid_modes(source_domain: str, target_domain: str) -> list[str]:
+def _get_valid_modes(
+    source_domain: str,
+    target_domain: str,
+    *,
+    use_loxone_websocket: bool = False,
+) -> list[str]:
     """Return mapping modes that are valid for the given source/target domains."""
+    if use_loxone_websocket:
+        if target_domain not in LOXONE_WS_TARGET_DOMAINS:
+            return []
+        return [
+            mode
+            for mode in LOXONE_WS_COMPATIBLE_MODES
+            if source_domain in MODE_VALID_SOURCE_DOMAINS.get(mode, [])
+        ]
     return [
         mode
         for mode in MappingMode
@@ -51,9 +66,22 @@ def _get_valid_modes(source_domain: str, target_domain: str) -> list[str]:
 
 
 def _validate_mode_compat(
-    source_domain: str, target_domain: str, mode: str
+    source_domain: str,
+    target_domain: str,
+    mode: str,
+    *,
+    use_loxone_websocket: bool = False,
 ) -> str | None:
     """Return an error key if the combo is invalid, else None."""
+    if use_loxone_websocket:
+        if (
+            mode not in LOXONE_WS_COMPATIBLE_MODES
+            or source_domain not in MODE_VALID_SOURCE_DOMAINS.get(mode, [])
+        ):
+            return "invalid_source_for_mode"
+        if target_domain not in LOXONE_WS_TARGET_DOMAINS:
+            return "invalid_target_for_mode"
+        return None
     if source_domain not in MODE_VALID_SOURCE_DOMAINS.get(mode, []):
         return "invalid_source_for_mode"
     if target_domain not in MODE_VALID_TARGET_DOMAINS.get(mode, []):
@@ -96,6 +124,10 @@ def _base_mapping_schema(defaults: dict[str, Any]) -> vol.Schema:
                     mode=selector.SelectSelectorMode.LIST,
                 )
             ),
+            vol.Required(
+                "use_loxone_websocket",
+                default=defaults.get("use_loxone_websocket", False),
+            ): selector.BooleanSelector(),
             vol.Required(
                 "enabled", default=defaults.get("enabled", True)
             ): selector.BooleanSelector(),
@@ -287,12 +319,18 @@ class UiEntityMapperConfigFlow(ConfigFlow, domain=DOMAIN):
         """Step 1: collect base mapping settings (no mode yet)."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            use_loxone_ws = bool(user_input.get("use_loxone_websocket", False))
             self._form_data = {
                 "id": str(uuid.uuid4()),
                 "name": user_input["name"],
                 "source_entity": user_input["source_entity"],
                 "target_entity": user_input["target_entity"],
-                "direction": user_input.get("direction", Direction.UNIDIRECTIONAL),
+                "direction": (
+                    Direction.UNIDIRECTIONAL
+                    if use_loxone_ws
+                    else user_input.get("direction", Direction.UNIDIRECTIONAL)
+                ),
+                "use_loxone_websocket": use_loxone_ws,
                 "enabled": bool(user_input.get("enabled", True)),
                 "prevent_loop": bool(user_input.get("prevent_loop", True)),
                 "retry_delay_seconds": float(user_input.get("retry_delay_seconds", 0)),
@@ -314,7 +352,10 @@ class UiEntityMapperConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         source_domain = _get_entity_domain(self._form_data.get("source_entity", ""))
         target_domain = _get_entity_domain(self._form_data.get("target_entity", ""))
-        valid_modes = _get_valid_modes(source_domain, target_domain)
+        use_loxone_ws = bool(self._form_data.get("use_loxone_websocket", False))
+        valid_modes = _get_valid_modes(
+            source_domain, target_domain, use_loxone_websocket=use_loxone_ws
+        )
 
         if not valid_modes:
             return self.async_show_form(
@@ -325,7 +366,9 @@ class UiEntityMapperConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             mode = user_input["mode"]
-            err = _validate_mode_compat(source_domain, target_domain, mode)
+            err = _validate_mode_compat(
+                source_domain, target_domain, mode, use_loxone_websocket=use_loxone_ws
+            )
             if err:
                 errors["mode"] = err
             else:
@@ -393,12 +436,18 @@ class UiEntityMapperOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            use_loxone_ws = bool(user_input.get("use_loxone_websocket", False))
             self._form_data = {
                 "id": self._entry.data.get("id", str(uuid.uuid4())),
                 "name": user_input["name"],
                 "source_entity": user_input["source_entity"],
                 "target_entity": user_input["target_entity"],
-                "direction": user_input.get("direction", Direction.UNIDIRECTIONAL),
+                "direction": (
+                    Direction.UNIDIRECTIONAL
+                    if use_loxone_ws
+                    else user_input.get("direction", Direction.UNIDIRECTIONAL)
+                ),
+                "use_loxone_websocket": use_loxone_ws,
                 "enabled": bool(user_input.get("enabled", True)),
                 "prevent_loop": bool(user_input.get("prevent_loop", True)),
                 "retry_delay_seconds": float(user_input.get("retry_delay_seconds", 0)),
@@ -421,7 +470,10 @@ class UiEntityMapperOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         source_domain = _get_entity_domain(self._form_data.get("source_entity", ""))
         target_domain = _get_entity_domain(self._form_data.get("target_entity", ""))
-        valid_modes = _get_valid_modes(source_domain, target_domain)
+        use_loxone_ws = bool(self._form_data.get("use_loxone_websocket", False))
+        valid_modes = _get_valid_modes(
+            source_domain, target_domain, use_loxone_websocket=use_loxone_ws
+        )
         mode_default = self._entry.data.get(
             "mode", valid_modes[0] if valid_modes else MappingMode.BOOLEAN_MIRROR
         )
@@ -437,7 +489,9 @@ class UiEntityMapperOptionsFlow(OptionsFlow):
 
         if user_input is not None:
             mode = user_input["mode"]
-            err = _validate_mode_compat(source_domain, target_domain, mode)
+            err = _validate_mode_compat(
+                source_domain, target_domain, mode, use_loxone_websocket=use_loxone_ws
+            )
             if err:
                 errors["mode"] = err
             else:

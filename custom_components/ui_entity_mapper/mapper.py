@@ -73,18 +73,48 @@ def scale_value(
 # ---------------------------------------------------------------------------
 
 
+def _format_loxone_number(val: float) -> str:
+    """Format numeric value for Loxone WebSocket commands without trailing .0."""
+    return str(int(val)) if val.is_integer() else str(val)
+
+
+def build_loxone_ws_call(
+    target_entity_id: str, value: str | float | int | bool
+) -> ServiceCall:
+    """Build a ``loxone.event_websocket_command`` call targeting an entity."""
+    if isinstance(value, bool):
+        value_str = "1" if value else "0"
+    elif isinstance(value, (int, float)):
+        value_str = _format_loxone_number(float(value))
+    else:
+        value_str = str(value)
+    return (
+        "loxone",
+        "event_websocket_command",
+        {"device": target_entity_id, "value": value_str},
+    )
+
+
 def compute_service_call(
     mode: str,
     source_state: str,
     source_entity_id: str,
     target_entity_id: str,
     transform: TransformConfig,
+    *,
+    use_loxone_websocket: bool = False,
 ) -> ServiceCall | None:
     """Return the HA service call tuple for the given mode and source state.
 
     Returns None if the state cannot be mapped (e.g., non-numeric string for
-    a numeric mode).
+    a numeric mode). When ``use_loxone_websocket`` is True, scalar modes emit
+    ``loxone.event_websocket_command`` instead of native domain services.
     """
+    if use_loxone_websocket:
+        return _compute_loxone_ws_service_call(
+            mode, source_state, target_entity_id, transform
+        )
+
     target_domain = target_entity_id.split(".")[0]
 
     if mode == MappingMode.BOOLEAN_MIRROR:
@@ -119,6 +149,66 @@ def compute_service_call(
 # ---------------------------------------------------------------------------
 # Mode implementations
 # ---------------------------------------------------------------------------
+
+
+def _compute_loxone_ws_service_call(
+    mode: str,
+    source_state: str,
+    target_entity_id: str,
+    transform: TransformConfig,
+) -> ServiceCall | None:
+    """Compute a ``loxone.event_websocket_command`` service call for any scalar mode."""
+    if mode == MappingMode.BOOLEAN_MIRROR:
+        if source_state == "locked":
+            is_on = True
+        elif source_state == "unlocked":
+            is_on = False
+        else:
+            is_on = source_state == "on"
+        if transform.get("invert", False):
+            is_on = not is_on
+        return build_loxone_ws_call(target_entity_id, is_on)
+
+    if mode == MappingMode.NUMERIC_PASSTHROUGH:
+        try:
+            value = float(source_state)
+        except (ValueError, TypeError):
+            _LOGGER.debug("Cannot parse numeric state: %r", source_state)
+            return None
+        return build_loxone_ws_call(target_entity_id, value)
+
+    if mode == MappingMode.NUMERIC_SCALED:
+        try:
+            val = float(source_state)
+        except (ValueError, TypeError):
+            _LOGGER.debug("Cannot parse numeric state for scaling: %r", source_state)
+            return None
+        scaled = scale_value(
+            val,
+            float(transform.get("input_min", 0)),
+            float(transform.get("input_max", 100)),
+            float(transform.get("output_min", 0)),
+            float(transform.get("output_max", 100)),
+            invert=bool(transform.get("invert", False)),
+            clamp=True,
+            do_round=bool(transform.get("round", False)),
+        )
+        return build_loxone_ws_call(target_entity_id, scaled)
+
+    if mode == MappingMode.NUMERIC_THRESHOLD:
+        try:
+            val = float(source_state)
+        except (ValueError, TypeError):
+            _LOGGER.debug("Cannot parse numeric state for threshold: %r", source_state)
+            return None
+        threshold = float(transform.get("threshold", 50))
+        return build_loxone_ws_call(target_entity_id, val >= threshold)
+
+    if mode in (MappingMode.TEXT_PASSTHROUGH, MappingMode.LOXONE_TEXT_COMMAND):
+        return build_loxone_ws_call(target_entity_id, source_state)
+
+    _LOGGER.warning("Mode %s is not supported with Loxone WebSocket transport", mode)
+    return None
 
 
 def _boolean_mirror(
@@ -361,6 +451,7 @@ def compute_event_to_number_action(
     transform: TransformConfig,
     *,
     is_secondary: bool = False,
+    use_loxone_websocket: bool = False,
 ) -> tuple[ServiceCall, str] | None:
     """Compute a ``(service_call, behavior)`` tuple for an ``event_to_number`` event.
 
@@ -383,10 +474,12 @@ def compute_event_to_number_action(
     if kind == "long_release":
         if not hold_until_release:
             return None
-        return (
-            ("number", "set_value", {"entity_id": target_entity_id, "value": reset_val}),
-            "release",
+        release_call = (
+            build_loxone_ws_call(target_entity_id, reset_val)
+            if use_loxone_websocket
+            else ("number", "set_value", {"entity_id": target_entity_id, "value": reset_val})
         )
+        return (release_call, "release")
 
     prefix = "secondary_" if is_secondary else ""
     if is_secondary:
@@ -405,10 +498,12 @@ def compute_event_to_number_action(
         return None
 
     behavior = "hold" if (kind == "long_press" and hold_until_release) else "pulse"
-    return (
-        ("number", "set_value", {"entity_id": target_entity_id, "value": value}),
-        behavior,
+    press_call = (
+        build_loxone_ws_call(target_entity_id, value)
+        if use_loxone_websocket
+        else ("number", "set_value", {"entity_id": target_entity_id, "value": value})
     )
+    return (press_call, behavior)
 
 
 # ---------------------------------------------------------------------------
