@@ -37,6 +37,7 @@ from .mapper import (
     compute_event_to_number_action,
     compute_light_mirror_call,
     compute_service_call,
+    should_use_loxone_websocket,
 )
 from .storage import MappingConfig
 
@@ -121,10 +122,7 @@ class MappingManager:
             ).strip()
             if secondary:
                 sources.add(secondary)
-        elif (
-            mapping["direction"] == Direction.BIDIRECTIONAL
-            and not mapping.get("use_loxone_websocket", False)
-        ):
+        elif mapping["direction"] == Direction.BIDIRECTIONAL:
             targets_bidir.add(mapping["target_entity"])
 
         if sources:
@@ -290,10 +288,10 @@ class MappingManager:
         # Cancel any stale retry — new event supersedes it
         self._cancel_pending_retry(mapping_id)
 
-        # Compute the service call
+        # Compute the service call (auto-detect Loxone targets for WebSocket transport)
         mode = mapping["mode"]
         transform = mapping.get("transform", {})
-        use_loxone_ws = bool(mapping.get("use_loxone_websocket", False))
+        use_loxone_ws = should_use_loxone_websocket(self.hass, actual_target, mode)
 
         if mode == MappingMode.EVENT_TO_NUMBER:
             await self._process_event_to_number(
@@ -392,13 +390,33 @@ class MappingManager:
         target_entity_id: str,
     ) -> bool:
         """Return True if the target is already in the expected state/value."""
-        if mapping.get("use_loxone_websocket", False):
-            # Loxone websocket command is fire-and-forget — assume reached to
-            # avoid unnecessary retries.
-            return True
-
         mode = mapping["mode"]
-        _domain, service, data = call
+        domain, service, data = call
+
+        if domain == "loxone":
+            target_domain = target_entity_id.split(".")[0] if "." in target_entity_id else ""
+            if target_domain in ("sensor", "binary_sensor") or mode in (
+                MappingMode.LOXONE_TEXT_COMMAND,
+                MappingMode.EVENT_TO_NUMBER,
+            ):
+                # Read-only or transient Loxone targets update asynchronously / fire-and-forget.
+                return True
+            if target_domain == "switch" and mode in (
+                MappingMode.BOOLEAN_MIRROR,
+                MappingMode.NUMERIC_THRESHOLD,
+            ):
+                expected_on = str(data.get("value", "")) in ("1", "On", "on", "true")
+                return check_boolean_target_reached(self.hass, target_entity_id, expected_on)
+            if target_domain == "number" and mode in (
+                MappingMode.NUMERIC_PASSTHROUGH,
+                MappingMode.NUMERIC_SCALED,
+            ):
+                try:
+                    expected = float(data.get("value", 0))
+                except (ValueError, TypeError):
+                    return True
+                return check_numeric_target_reached(self.hass, target_entity_id, expected)
+            return True
 
         if mode in (MappingMode.BOOLEAN_MIRROR, MappingMode.NUMERIC_THRESHOLD,
                     MappingMode.LIGHT_MIRROR):

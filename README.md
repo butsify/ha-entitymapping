@@ -44,8 +44,9 @@ automations required.
 | Source entity | The entity whose state changes drive the mapping |
 | Target entity | The entity that receives commands |
 | Direction | `Unidirectional (source -> target)` or `Bidirectional (source <-> target)` |
-| Send via Loxone WebSocket | Unidirectional transport option using `loxone.event_websocket_command` so any Loxone entity selected from the dropdown — including read-only `sensor.*` / `binary_sensor.*` entities (`Visu = off`, `Status display only`) — works with every scalar mode and `event_to_number`. |
 | Enabled | Toggle the mapping on/off without deleting it |
+
+> **Automatic Loxone WebSocket transport:** Whenever the target entity belongs to the `loxone` integration (`sensor`, `binary_sensor`, `switch`, `number`, `text`, `input_text`), commands are **automatically** sent via `loxone.event_websocket_command` — no extra toggle required. This works seamlessly with read-only `sensor.*` / `binary_sensor.*` Loxone targets (`Visu = off`, `Status display only`) across all scalar modes and `event_to_number`, while non-Loxone targets continue using standard Home Assistant services.
 | Prevent feedback loops | Suppresses echo events after our own writes (recommended `on`) |
 | Retry delay (s) | Seconds to wait before retrying if the target did not reach the desired state (`0` = no retry) |
 | Max retries | Number of retry attempts (`0` disables retries even if a delay is set) |

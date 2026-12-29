@@ -44,5 +44,4 @@ class MappingConfig(TypedDict):
     prevent_loop: bool
     debounce_ms: int
     throttle_ms: int
-    use_loxone_websocket: bool
     transform: TransformConfig

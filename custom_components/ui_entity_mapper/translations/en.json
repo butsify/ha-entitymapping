@@ -9,14 +9,12 @@
           "source_entity": "Source entity",
           "target_entity": "Target entity",
           "direction": "Direction",
-          "use_loxone_websocket": "Send via Loxone WebSocket",
           "enabled": "Enabled",
           "prevent_loop": "Prevent feedback loops (recommended)",
           "retry_delay_seconds": "Retry delay in seconds (0 = no retry)",
           "max_retries": "Maximum retry attempts (0 = no retry)"
         },
         "data_description": {
-          "use_loxone_websocket": "Unidirectional only: sends values via loxone.event_websocket_command so read-only Loxone sensor/binary_sensor targets work directly from the dropdown.",
           "retry_delay_seconds": "If the target does not reach the desired state, retry after this many seconds.",
           "max_retries": "Maximum number of retry attempts. 0 disables retries even if a delay is set."
         }
@@ -78,14 +76,10 @@
           "source_entity": "Source entity",
           "target_entity": "Target entity",
           "direction": "Direction",
-          "use_loxone_websocket": "Send via Loxone WebSocket",
           "enabled": "Enabled",
           "prevent_loop": "Prevent feedback loops",
           "retry_delay_seconds": "Retry delay in seconds (0 = no retry)",
           "max_retries": "Maximum retry attempts (0 = no retry)"
-        },
-        "data_description": {
-          "use_loxone_websocket": "Unidirectional only: sends values via loxone.event_websocket_command so read-only Loxone sensor/binary_sensor targets work directly from the dropdown."
         }
       },
       "mode": {

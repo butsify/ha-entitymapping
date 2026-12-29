@@ -18,7 +18,11 @@ from homeassistant.components.light import (
     ColorMode,
 )
 
-from .const import MappingMode
+from .const import (
+    LOXONE_WS_COMPATIBLE_MODES,
+    LOXONE_WS_TARGET_DOMAINS,
+    MappingMode,
+)
 from .storage import TransformConfig
 
 if TYPE_CHECKING:
@@ -71,6 +75,41 @@ def scale_value(
 # ---------------------------------------------------------------------------
 # Mode dispatch
 # ---------------------------------------------------------------------------
+
+
+def is_loxone_entity(hass: "HomeAssistant", entity_id: str) -> bool:
+    """Return True if *entity_id* belongs to the ``loxone`` integration."""
+    if not entity_id:
+        return False
+    try:
+        from homeassistant.helpers import entity_registry as er
+
+        registry = er.async_get(hass)
+        if registry is not None:
+            entry = registry.async_get(entity_id)
+            if entry is not None:
+                return getattr(entry, "platform", None) == "loxone"
+    except Exception:  # noqa: BLE001
+        pass
+
+    state = hass.states.get(entity_id)
+    if state is not None and (state.attributes or {}).get("platform") == "loxone":
+        return True
+    return False
+
+
+def should_use_loxone_websocket(
+    hass: "HomeAssistant", target_entity_id: str, mode: str
+) -> bool:
+    """Return True when commands to *target_entity_id* should use Loxone WebSocket."""
+    if mode == MappingMode.LOXONE_TEXT_COMMAND:
+        return True
+    if mode not in LOXONE_WS_COMPATIBLE_MODES:
+        return False
+    target_domain = target_entity_id.split(".")[0] if "." in target_entity_id else ""
+    if target_domain not in LOXONE_WS_TARGET_DOMAINS:
+        return False
+    return is_loxone_entity(hass, target_entity_id)
 
 
 def _format_loxone_number(val: float) -> str:
