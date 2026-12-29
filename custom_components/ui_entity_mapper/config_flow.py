@@ -179,6 +179,45 @@ def _transform_schema_for_mode(mode: str, defaults: dict[str, Any]) -> vol.Schem
                 vol.Optional("mirror_color_temp", default=defaults.get("mirror_color_temp", False)): selector.BooleanSelector(),
             }
         )
+    if mode == MappingMode.EVENT_TO_NUMBER:
+        code_selector = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, max=1000, step=1, mode=selector.NumberSelectorMode.BOX
+            )
+        )
+        pulse_selector = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=50, max=5000, step=50, mode=selector.NumberSelectorMode.BOX
+            )
+        )
+        hold_timeout_selector = selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=1, max=120, step=1, mode=selector.NumberSelectorMode.BOX
+            )
+        )
+        sec_default = str(defaults.get("secondary_source_entity") or "").strip()
+        sec_key = (
+            vol.Optional("secondary_source_entity", default=sec_default)
+            if sec_default
+            else vol.Optional("secondary_source_entity")
+        )
+        return vol.Schema(
+            {
+                sec_key: selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=["event"])
+                ),
+                vol.Required("single_press_value", default=defaults.get("single_press_value", 2)): code_selector,
+                vol.Required("double_press_value", default=defaults.get("double_press_value", 4)): code_selector,
+                vol.Required("long_press_value", default=defaults.get("long_press_value", 6)): code_selector,
+                vol.Required("secondary_single_press_value", default=defaults.get("secondary_single_press_value", 1)): code_selector,
+                vol.Required("secondary_double_press_value", default=defaults.get("secondary_double_press_value", 3)): code_selector,
+                vol.Required("secondary_long_press_value", default=defaults.get("secondary_long_press_value", 5)): code_selector,
+                vol.Required("reset_value", default=defaults.get("reset_value", 0)): code_selector,
+                vol.Required("pulse_duration_ms", default=defaults.get("pulse_duration_ms", 300)): pulse_selector,
+                vol.Optional("hold_until_release", default=defaults.get("hold_until_release", True)): selector.BooleanSelector(),
+                vol.Required("hold_max_seconds", default=defaults.get("hold_max_seconds", 10)): hold_timeout_selector,
+            }
+        )
     return None
 
 
@@ -203,6 +242,20 @@ def _extract_transform(mode: str, user_input: dict[str, Any]) -> dict[str, Any]:
         return {
             "mirror_brightness": bool(user_input.get("mirror_brightness", True)),
             "mirror_color_temp": bool(user_input.get("mirror_color_temp", False)),
+        }
+    if mode == MappingMode.EVENT_TO_NUMBER:
+        return {
+            "secondary_source_entity": str(user_input.get("secondary_source_entity") or "").strip(),
+            "single_press_value": float(user_input.get("single_press_value", 2)),
+            "double_press_value": float(user_input.get("double_press_value", 4)),
+            "long_press_value": float(user_input.get("long_press_value", 6)),
+            "secondary_single_press_value": float(user_input.get("secondary_single_press_value", 1)),
+            "secondary_double_press_value": float(user_input.get("secondary_double_press_value", 3)),
+            "secondary_long_press_value": float(user_input.get("secondary_long_press_value", 5)),
+            "reset_value": float(user_input.get("reset_value", 0)),
+            "pulse_duration_ms": int(user_input.get("pulse_duration_ms", 300)),
+            "hold_until_release": bool(user_input.get("hold_until_release", True)),
+            "hold_max_seconds": float(user_input.get("hold_max_seconds", 10)),
         }
     return {}
 
@@ -277,7 +330,7 @@ class UiEntityMapperConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["mode"] = err
             else:
                 self._form_data["mode"] = mode
-                if mode == MappingMode.NUMERIC_PASSTHROUGH:
+                if _transform_schema_for_mode(mode, {}) is None:
                     full_config = {**self._form_data, "transform": {}}
                     return self.async_create_entry(title=full_config["name"], data=full_config)
                 return await self.async_step_transform()
@@ -389,7 +442,7 @@ class UiEntityMapperOptionsFlow(OptionsFlow):
                 errors["mode"] = err
             else:
                 self._form_data["mode"] = mode
-                if mode == MappingMode.NUMERIC_PASSTHROUGH:
+                if _transform_schema_for_mode(mode, {}) is None:
                     new_config = {**self._form_data, "transform": {}}
                     self.hass.config_entries.async_update_entry(
                         self._entry, title=new_config["name"], data=new_config

@@ -11,7 +11,7 @@ automations required.
 ## Features
 
 - **Full UI management** — create, edit, and delete mappings directly from Settings → Devices & Services.
-- **Five mapping modes** — boolean mirror, numeric pass-through, numeric scaled, numeric threshold, and light mirror.
+- **Mapping modes** — boolean mirror, numeric pass-through, numeric scaled, numeric threshold, light mirror, text pass-through, Loxone text command, and **event to number** (dual-button remotes with pulse & true hold-until-release).
 - **Lock entity support** — boolean mirror and numeric threshold modes support `lock` as source and target.
 - **Bidirectional support** — propagate state changes in both directions with built-in ping-pong loop prevention.
 - **Configurable retry** — retry a failed command up to *N* times after a configurable delay.
@@ -126,6 +126,26 @@ Mirrors on/off and optionally brightness and colour temperature from one light t
 - **Source domains:** `light`
 - **Target domains:** `light`
 - **Transform options:** `Mirror brightness`, `Mirror colour temperature`
+
+---
+
+### F. Event to Number (Buttons & Remotes)
+
+Maps stateless button/remote `event.*` entities (Matter, ZHA 2026.12+, Hue, etc.) to a numeric target (e.g. a Loxone Virtual Analog Input feeding a `Stufenauswahl` / Step Selector).
+
+- **Source domains:** `event` (optional second `event` entity for dual-button remotes)
+- **Target domains:** `number`
+- **Default codes:** Primary button `2` (single), `4` (double), `6` (long); Secondary button `1` (single), `3` (double), `5` (long); Idle/reset `0`
+- **Supported event types:**
+  - Single press: `multi_press_1`, `single_press`, `single`, `short_release`, `press_end`, `multi_press` (`press_count == 1`)
+  - Double press: `multi_press_2`, `double_press`, `double`, `double_push`, `multi_press` (`press_count == 2`)
+  - Long press start: `long_press`, `long_press_start`, `hold`, `long_push`
+  - Long press release: `long_release`, `long_press_end`, `release`
+- **Pulse & true hold-until-release:**
+  - Single and double presses send their code, wait `pulse_duration_ms` (default `300 ms`), then reset to `reset_value` (`0`).
+  - With `hold_until_release` enabled (default), `long_press` holds its value until `long_release` arrives (forwarding the real hold duration for dimming or blinds), backed by a configurable `hold_max_seconds` safety timeout (default `10 s`).
+  - Cached event timestamps restored on HA restart or reconnect (`old_state` is `None`/`unknown`/`unavailable`) are ignored so buttons never false-fire.
+  - Rapid button sequences are queued per mapping, and a generation token guarantees stale reset timers can never overwrite newer presses.
 
 ---
 

@@ -38,9 +38,12 @@ from custom_components.ui_entity_mapper.const import MappingMode
         ("sensor", "switch", [MappingMode.NUMERIC_THRESHOLD]),
         # sensor → light: scaled + threshold
         ("sensor", "light", [MappingMode.NUMERIC_SCALED, MappingMode.NUMERIC_THRESHOLD]),
+        # event → number: event_to_number only
+        ("event", "number", [MappingMode.EVENT_TO_NUMBER]),
         # invalid combination
         ("binary_sensor", "number", []),
         ("sensor", "sensor", []),
+        ("event", "switch", []),
     ],
 )
 def test_get_valid_modes(source_domain, target_domain, expected_modes):
@@ -65,12 +68,15 @@ def test_get_valid_modes(source_domain, target_domain, expected_modes):
         ("sensor", "number", MappingMode.NUMERIC_SCALED, None),
         ("sensor", "switch", MappingMode.NUMERIC_THRESHOLD, None),
         ("light", "light", MappingMode.LIGHT_MIRROR, None),
+        ("event", "number", MappingMode.EVENT_TO_NUMBER, None),
         # invalid source
         ("number", "switch", MappingMode.BOOLEAN_MIRROR, "invalid_source_for_mode"),
         ("binary_sensor", "number", MappingMode.NUMERIC_PASSTHROUGH, "invalid_source_for_mode"),
+        ("sensor", "number", MappingMode.EVENT_TO_NUMBER, "invalid_source_for_mode"),
         # invalid target
         ("sensor", "sensor", MappingMode.NUMERIC_PASSTHROUGH, "invalid_target_for_mode"),
         ("binary_sensor", "number", MappingMode.BOOLEAN_MIRROR, "invalid_target_for_mode"),
+        ("event", "switch", MappingMode.EVENT_TO_NUMBER, "invalid_target_for_mode"),
     ],
 )
 def test_validate_mode_compat(source_domain, target_domain, mode, expected_error):

@@ -38,7 +38,25 @@
           "output_max": "Ausgabemaximum",
           "round": "Auf nachste ganze Zahl runden",
           "mirror_brightness": "Helligkeit spiegeln",
-          "mirror_color_temp": "Farbe spiegeln (passt sich dem Farbmodus der Quelle an)"
+          "mirror_color_temp": "Farbe spiegeln (passt sich dem Farbmodus der Quelle an)",
+          "secondary_source_entity": "Zweite Tasten-Entität (optional, für Doppeltaster)",
+          "single_press_value": "Taste 1 — Wert für Kurz-Druck",
+          "double_press_value": "Taste 1 — Wert für Doppel-Druck",
+          "long_press_value": "Taste 1 — Wert für Lang-Druck",
+          "secondary_single_press_value": "Taste 2 — Wert für Kurz-Druck",
+          "secondary_double_press_value": "Taste 2 — Wert für Doppel-Druck",
+          "secondary_long_press_value": "Taste 2 — Wert für Lang-Druck",
+          "reset_value": "Ruhe- / Reset-Wert",
+          "pulse_duration_ms": "Impulsdauer (ms)",
+          "hold_until_release": "Lang-Druck bis zum Loslassen halten",
+          "hold_max_seconds": "Sicherheits-Timeout beim Halten (s)"
+        },
+        "data_description": {
+          "secondary_source_entity": "Optionale zweite event.*-Entität (z. B. kleine Taste eines Doppeltasters), die dasselbe Ziel beschreibt.",
+          "reset_value": "Wert nach Ablauf des Impulses bzw. beim Loslassen. Entspricht ein Tastenwert diesem Wert, wird die Aktion ignoriert.",
+          "pulse_duration_ms": "Wie lange Kurz-/Doppel-Druck aktiv bleibt, bevor auf den Ruhewert zurückgesetzt wird (Standard 300 ms).",
+          "hold_until_release": "Aktiv: Lang-Druck hält den Wert exakt bis zum Loslassen (long_release), z. B. für Dimmen oder Jalousien.",
+          "hold_max_seconds": "Sicherheits-Reset, falls ein Loslass-Event per Funk verloren geht."
         }
       }
     },
@@ -83,7 +101,25 @@
           "output_max": "Ausgabemaximum",
           "round": "Auf nachste ganze Zahl runden",
           "mirror_brightness": "Helligkeit spiegeln",
-          "mirror_color_temp": "Farbe spiegeln (passt sich dem Farbmodus der Quelle an)"
+          "mirror_color_temp": "Farbe spiegeln (passt sich dem Farbmodus der Quelle an)",
+          "secondary_source_entity": "Zweite Tasten-Entität (optional, für Doppeltaster)",
+          "single_press_value": "Taste 1 — Wert für Kurz-Druck",
+          "double_press_value": "Taste 1 — Wert für Doppel-Druck",
+          "long_press_value": "Taste 1 — Wert für Lang-Druck",
+          "secondary_single_press_value": "Taste 2 — Wert für Kurz-Druck",
+          "secondary_double_press_value": "Taste 2 — Wert für Doppel-Druck",
+          "secondary_long_press_value": "Taste 2 — Wert für Lang-Druck",
+          "reset_value": "Ruhe- / Reset-Wert",
+          "pulse_duration_ms": "Impulsdauer (ms)",
+          "hold_until_release": "Lang-Druck bis zum Loslassen halten",
+          "hold_max_seconds": "Sicherheits-Timeout beim Halten (s)"
+        },
+        "data_description": {
+          "secondary_source_entity": "Optionale zweite event.*-Entität (z. B. kleine Taste eines Doppeltasters), die dasselbe Ziel beschreibt.",
+          "reset_value": "Wert nach Ablauf des Impulses bzw. beim Loslassen. Entspricht ein Tastenwert diesem Wert, wird die Aktion ignoriert.",
+          "pulse_duration_ms": "Wie lange Kurz-/Doppel-Druck aktiv bleibt, bevor auf den Ruhewert zurückgesetzt wird (Standard 300 ms).",
+          "hold_until_release": "Aktiv: Lang-Druck hält den Wert exakt bis zum Loslassen (long_release), z. B. für Dimmen oder Jalousien.",
+          "hold_max_seconds": "Sicherheits-Reset, falls ein Loslass-Event per Funk verloren geht."
         }
       }
     },

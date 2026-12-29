@@ -16,6 +16,17 @@ class TransformConfig(TypedDict, total=False):
     round: bool
     mirror_brightness: bool
     mirror_color_temp: bool
+    secondary_source_entity: str
+    single_press_value: float
+    double_press_value: float
+    long_press_value: float
+    secondary_single_press_value: float
+    secondary_double_press_value: float
+    secondary_long_press_value: float
+    reset_value: float
+    pulse_duration_ms: int
+    hold_until_release: bool
+    hold_max_seconds: float
 
 
 class MappingConfig(TypedDict):

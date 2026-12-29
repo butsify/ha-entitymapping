@@ -33,6 +33,7 @@ from .mapper import (
     check_boolean_target_reached,
     check_numeric_target_reached,
     check_text_target_reached,
+    compute_event_to_number_action,
     compute_light_mirror_call,
     compute_service_call,
 )
@@ -77,6 +78,15 @@ class MappingManager:
         # mapping_id → current retry attempt count (reset on new source event)
         self._retry_counts: dict[str, int] = {}
 
+        # mapping_id → cancel handle for a pending event_to_number reset / hold watchdog
+        self._pending_resets: dict[str, Callable[[], None]] = {}
+
+        # mapping_id → monotonic generation counter (invalidates stale reset timers)
+        self._reset_tokens: dict[str, int] = {}
+
+        # mapping_id → entity_id currently holding a long_press
+        self._active_hold_source: dict[str, str] = {}
+
         # mapping_id → MappingStatus (created on demand)
         self._mapping_status: dict[str, MappingStatus] = {}
 
@@ -104,7 +114,13 @@ class MappingManager:
 
         sources: set[str] = {mapping["source_entity"]}
         targets_bidir: set[str] = set()
-        if mapping["direction"] == Direction.BIDIRECTIONAL:
+        if mapping["mode"] == MappingMode.EVENT_TO_NUMBER:
+            secondary = str(
+                (mapping.get("transform") or {}).get("secondary_source_entity") or ""
+            ).strip()
+            if secondary:
+                sources.add(secondary)
+        elif mapping["direction"] == Direction.BIDIRECTIONAL:
             targets_bidir.add(mapping["target_entity"])
 
         if sources:
@@ -130,6 +146,12 @@ class MappingManager:
         self._pending_retries.clear()
         self._retry_counts.clear()
 
+        for cancel in self._pending_resets.values():
+            cancel()
+        self._pending_resets.clear()
+        self._reset_tokens.clear()
+        self._active_hold_source.clear()
+
     # ------------------------------------------------------------------
     # Event callbacks (run in HA event loop, must be fast)
     # ------------------------------------------------------------------
@@ -144,10 +166,30 @@ class MappingManager:
             return
 
         mapping = self.get_mapping()
-        if mapping["source_entity"] == entity_id:
-            self.hass.async_create_task(
-                self._process_mapping(mapping, new_state, reverse=False)
-            )
+        is_primary = mapping["source_entity"] == entity_id
+        is_secondary = False
+        if mapping["mode"] == MappingMode.EVENT_TO_NUMBER:
+            secondary = str(
+                (mapping.get("transform") or {}).get("secondary_source_entity") or ""
+            ).strip()
+            is_secondary = bool(secondary and secondary == entity_id)
+            if not (is_primary or is_secondary):
+                return
+            # Startup / reconnect guard: ignore cached event timestamps restored
+            # from None/unknown/unavailable or unchanged state strings.
+            old_state = event.data.get("old_state")
+            if (
+                old_state is None
+                or old_state.state in ("unknown", "unavailable")
+                or old_state.state == new_state.state
+            ):
+                return
+        elif not is_primary:
+            return
+
+        self.hass.async_create_task(
+            self._process_mapping(mapping, new_state, reverse=False)
+        )
 
     @callback
     def _on_target_state_changed(self, event: Event) -> None:
@@ -193,9 +235,15 @@ class MappingManager:
         if not self._is_mapping_enabled(mapping):
             return
 
-        # Serialise concurrent processing for the same mapping
+        # Serialise concurrent processing for the same mapping.
+        # For event_to_number, queue instead of dropping so rapid button presses
+        # and long_press → long_release pairs are always processed in order.
         lock = self._mapping_locks.setdefault(mapping_id, asyncio.Lock())
-        if not force and lock.locked():
+        if (
+            not force
+            and mapping["mode"] != MappingMode.EVENT_TO_NUMBER
+            and lock.locked()
+        ):
             _LOGGER.debug("Skipping concurrent processing for mapping %s", mapping_id)
             return
 
@@ -241,6 +289,12 @@ class MappingManager:
         # Compute the service call
         mode = mapping["mode"]
         transform = mapping.get("transform", {})
+
+        if mode == MappingMode.EVENT_TO_NUMBER:
+            await self._process_event_to_number(
+                mapping_id, source_state_obj, actual_target, transform
+            )
+            return
 
         if mode == MappingMode.LIGHT_MIRROR:
             call = compute_light_mirror_call(source_state_obj, actual_target, transform)
@@ -354,6 +408,9 @@ class MappingManager:
             # avoid unnecessary retries.
             return True
 
+        if mode == MappingMode.EVENT_TO_NUMBER:
+            return True
+
         return True  # Unknown mode → assume reached
 
     # ------------------------------------------------------------------
@@ -446,6 +503,142 @@ class MappingManager:
         self._retry_counts.pop(mapping_id, None)
 
     # ------------------------------------------------------------------
+    # Event-to-number pulse & hold-until-release handling
+    # ------------------------------------------------------------------
+
+    async def _process_event_to_number(
+        self,
+        mapping_id: str,
+        source_state_obj: Any,
+        target_entity_id: str,
+        transform: dict[str, Any],
+    ) -> None:
+        """Handle a button/remote event with pulse reset or hold-until-release."""
+        mapping = self.get_mapping()
+        secondary = str(transform.get("secondary_source_entity") or "").strip()
+        is_secondary = bool(
+            secondary
+            and source_state_obj.entity_id == secondary
+            and source_state_obj.entity_id != mapping.get("source_entity")
+        )
+
+        event_action = compute_event_to_number_action(
+            source_state_obj, target_entity_id, transform, is_secondary=is_secondary
+        )
+        if event_action is None:
+            return
+
+        call, behavior = event_action
+
+        if behavior == "release":
+            active = self._active_hold_source.get(mapping_id)
+            if active is not None and active != source_state_obj.entity_id:
+                _LOGGER.debug(
+                    "Ignoring release from %s while %s holds mapping %s",
+                    source_state_obj.entity_id,
+                    active,
+                    mapping_id,
+                )
+                return
+            self._cancel_pending_reset(mapping_id)
+            self._active_hold_source.pop(mapping_id, None)
+        else:
+            # New pulse or hold supersedes any pending reset/watchdog.
+            self._cancel_pending_reset(mapping_id)
+            self._active_hold_source.pop(mapping_id, None)
+
+        self._loop_guard[target_entity_id] = time.monotonic()
+        success, err_msg = await self._execute_call(call)
+        status = self._mapping_status.setdefault(mapping_id, MappingStatus())
+
+        if success:
+            status.last_result = "success"
+            status.success_count += 1
+            status.last_error = ""
+        else:
+            status.last_result = "failure"
+            status.failure_count += 1
+            if err_msg:
+                status.last_error = err_msg
+
+        async_dispatcher_send(
+            self.hass,
+            SIGNAL_MAPPING_UPDATED.format(mapping_id=mapping_id),
+        )
+
+        if not success or behavior == "release":
+            return
+
+        reset_val = float(transform.get("reset_value", 0))
+        reset_call: ServiceCall = (
+            "number",
+            "set_value",
+            {"entity_id": target_entity_id, "value": reset_val},
+        )
+        if behavior == "pulse":
+            delay_s = max(0.05, float(transform.get("pulse_duration_ms", 300)) / 1000.0)
+            self._schedule_event_reset(mapping_id, reset_call, target_entity_id, delay_s)
+        elif behavior == "hold":
+            self._active_hold_source[mapping_id] = source_state_obj.entity_id
+            watchdog_s = max(1.0, float(transform.get("hold_max_seconds", 10.0)))
+            self._schedule_event_reset(mapping_id, reset_call, target_entity_id, watchdog_s)
+
+    def _schedule_event_reset(
+        self,
+        mapping_id: str,
+        reset_call: ServiceCall,
+        target_entity_id: str,
+        delay_s: float,
+    ) -> None:
+        """Schedule a deferred reset (pulse end or hold safety watchdog)."""
+        token = self._reset_tokens.get(mapping_id, 0) + 1
+        self._reset_tokens[mapping_id] = token
+
+        @callback
+        def _reset_callback(_now: Any) -> None:
+            self._pending_resets.pop(mapping_id, None)
+            self.hass.async_create_task(
+                self._execute_event_reset(mapping_id, token, reset_call, target_entity_id)
+            )
+
+        self._pending_resets[mapping_id] = async_call_later(
+            self.hass, delay_s, _reset_callback
+        )
+
+    async def _execute_event_reset(
+        self,
+        mapping_id: str,
+        token: int,
+        reset_call: ServiceCall,
+        target_entity_id: str,
+    ) -> None:
+        """Execute a scheduled reset if not superseded by a newer button event."""
+        lock = self._mapping_locks.setdefault(mapping_id, asyncio.Lock())
+        async with lock:
+            if self._reset_tokens.get(mapping_id) != token:
+                return
+            self._active_hold_source.pop(mapping_id, None)
+            self._loop_guard[target_entity_id] = time.monotonic()
+            success, err_msg = await self._execute_call(reset_call)
+            if not success:
+                status = self._mapping_status.setdefault(mapping_id, MappingStatus())
+                status.last_result = "failure"
+                status.failure_count += 1
+                if err_msg:
+                    status.last_error = err_msg
+                async_dispatcher_send(
+                    self.hass,
+                    SIGNAL_MAPPING_UPDATED.format(mapping_id=mapping_id),
+                )
+
+    def _cancel_pending_reset(self, mapping_id: str) -> None:
+        """Cancel a pending event reset/watchdog and invalidate its generation token."""
+        self._reset_tokens[mapping_id] = self._reset_tokens.get(mapping_id, 0) + 1
+        cancel = self._pending_resets.pop(mapping_id, None)
+        if cancel is not None:
+            cancel()
+
+    # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
 
@@ -467,8 +660,10 @@ class MappingManager:
         )
 
     async def disable_mapping(self, mapping_id: str) -> None:
-        """Disable the mapping, cancel pending retries, and persist."""
+        """Disable the mapping, cancel pending retries/resets, and persist."""
         self._cancel_pending_retry(mapping_id)
+        self._cancel_pending_reset(mapping_id)
+        self._active_hold_source.pop(mapping_id, None)
         new_data = {**self._entry.data, "enabled": False}
         self.hass.config_entries.async_update_entry(self._entry, data=new_data)
         async_dispatcher_send(

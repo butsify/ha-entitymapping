@@ -38,7 +38,25 @@
           "output_max": "Output maximum",
           "round": "Round to nearest integer",
           "mirror_brightness": "Mirror brightness",
-          "mirror_color_temp": "Mirror color (adapts to source color mode)"
+          "mirror_color_temp": "Mirror color (adapts to source color mode)",
+          "secondary_source_entity": "Second button entity (optional, for dual-button remotes)",
+          "single_press_value": "Primary button — single press value",
+          "double_press_value": "Primary button — double press value",
+          "long_press_value": "Primary button — long press value",
+          "secondary_single_press_value": "Second button — single press value",
+          "secondary_double_press_value": "Second button — double press value",
+          "secondary_long_press_value": "Second button — long press value",
+          "reset_value": "Idle / reset value",
+          "pulse_duration_ms": "Pulse duration (ms)",
+          "hold_until_release": "Hold long press until release",
+          "hold_max_seconds": "Hold safety timeout (s)"
+        },
+        "data_description": {
+          "secondary_source_entity": "Optional second event.* entity (e.g. small button on a dual-button remote) sharing the same target number.",
+          "reset_value": "Value sent after a pulse or when a held button is released. Set a press value equal to this to disable that action.",
+          "pulse_duration_ms": "How long single/double press values stay active before resetting to the idle value (default 300 ms).",
+          "hold_until_release": "When enabled, long press holds its value until long_release arrives (e.g. for dimming or blinds).",
+          "hold_max_seconds": "Safety reset delay if a release event is ever lost over wireless."
         }
       }
     },
@@ -83,7 +101,25 @@
           "output_max": "Output maximum",
           "round": "Round to nearest integer",
           "mirror_brightness": "Mirror brightness",
-          "mirror_color_temp": "Mirror color (adapts to source color mode)"
+          "mirror_color_temp": "Mirror color (adapts to source color mode)",
+          "secondary_source_entity": "Second button entity (optional, for dual-button remotes)",
+          "single_press_value": "Primary button — single press value",
+          "double_press_value": "Primary button — double press value",
+          "long_press_value": "Primary button — long press value",
+          "secondary_single_press_value": "Second button — single press value",
+          "secondary_double_press_value": "Second button — double press value",
+          "secondary_long_press_value": "Second button — long press value",
+          "reset_value": "Idle / reset value",
+          "pulse_duration_ms": "Pulse duration (ms)",
+          "hold_until_release": "Hold long press until release",
+          "hold_max_seconds": "Hold safety timeout (s)"
+        },
+        "data_description": {
+          "secondary_source_entity": "Optional second event.* entity (e.g. small button on a dual-button remote) sharing the same target number.",
+          "reset_value": "Value sent after a pulse or when a held button is released. Set a press value equal to this to disable that action.",
+          "pulse_duration_ms": "How long single/double press values stay active before resetting to the idle value (default 300 ms).",
+          "hold_until_release": "When enabled, long press holds its value until long_release arrives (e.g. for dimming or blinds).",
+          "hold_max_seconds": "Safety reset delay if a release event is ever lost over wireless."
         }
       }
     },

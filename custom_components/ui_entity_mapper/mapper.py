@@ -289,6 +289,129 @@ def compute_light_mirror_call(
 
 
 # ---------------------------------------------------------------------------
+# Event to number (stateless button/remote event entities)
+# ---------------------------------------------------------------------------
+
+_SINGLE_EVENT_TYPES = frozenset(
+    {"multi_press_1", "single_press", "single", "short_release", "press_end"}
+)
+_DOUBLE_EVENT_TYPES = frozenset(
+    {"multi_press_2", "double_press", "double", "double_push"}
+)
+_LONG_PRESS_EVENT_TYPES = frozenset(
+    {"long_press", "long_press_start", "hold", "long_push"}
+)
+_LONG_RELEASE_EVENT_TYPES = frozenset(
+    {"long_release", "long_press_end", "release"}
+)
+_EXPLICIT_SINGLE_ALTERNATIVES = frozenset(
+    {"single_press", "press_end", "multi_press_1", "short_release"}
+)
+
+
+def classify_button_event(state_obj: "State") -> str | None:
+    """Classify an HA ``event.*`` button state into a canonical action kind.
+
+    Returns one of ``"single"``, ``"double"``, ``"long_press"``,
+    ``"long_release"``, or ``None`` when the event type is missing or not
+    recognised.
+    """
+    if state_obj is None:
+        return None
+    attrs = state_obj.attributes or {}
+    event_type = attrs.get("event_type")
+    if not isinstance(event_type, str) or not event_type:
+        return None
+
+    if event_type in _SINGLE_EVENT_TYPES:
+        return "single"
+    if event_type in _DOUBLE_EVENT_TYPES:
+        return "double"
+    if event_type in _LONG_PRESS_EVENT_TYPES:
+        return "long_press"
+    if event_type in _LONG_RELEASE_EVENT_TYPES:
+        return "long_release"
+
+    if event_type == "multi_press":
+        raw_count = attrs.get("press_count")
+        if raw_count is None:
+            raw_count = attrs.get("totalNumberOfPressesCounted")
+        try:
+            count = int(raw_count)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return None
+        if count == 1:
+            return "single"
+        if count == 2:
+            return "double"
+        return None
+
+    if event_type == "press_start":
+        event_types = attrs.get("event_types") or ()
+        if not any(t in _EXPLICIT_SINGLE_ALTERNATIVES for t in event_types):
+            return "single"
+        return None
+
+    return None
+
+
+def compute_event_to_number_action(
+    source_state_obj: "State",
+    target_entity_id: str,
+    transform: TransformConfig,
+    *,
+    is_secondary: bool = False,
+) -> tuple[ServiceCall, str] | None:
+    """Compute a ``(service_call, behavior)`` tuple for an ``event_to_number`` event.
+
+    ``behavior`` is one of:
+      - ``"pulse"``   : write the mapped code, then reset after ``pulse_duration_ms``.
+      - ``"hold"``    : write the mapped code and hold until ``long_release`` (or watchdog).
+      - ``"release"`` : write ``reset_value`` immediately to end an active hold.
+
+    Returns ``None`` if the event should be ignored (unrecognised, disabled by
+    setting its value equal to ``reset_value``, or ``long_release`` when
+    ``hold_until_release`` is disabled).
+    """
+    kind = classify_button_event(source_state_obj)
+    if kind is None:
+        return None
+
+    reset_val = float(transform.get("reset_value", 0))
+    hold_until_release = bool(transform.get("hold_until_release", True))
+
+    if kind == "long_release":
+        if not hold_until_release:
+            return None
+        return (
+            ("number", "set_value", {"entity_id": target_entity_id, "value": reset_val}),
+            "release",
+        )
+
+    prefix = "secondary_" if is_secondary else ""
+    if is_secondary:
+        defaults = {"single": 1.0, "double": 3.0, "long_press": 5.0}
+    else:
+        defaults = {"single": 2.0, "double": 4.0, "long_press": 6.0}
+
+    key_map = {
+        "single": f"{prefix}single_press_value",
+        "double": f"{prefix}double_press_value",
+        "long_press": f"{prefix}long_press_value",
+    }
+    raw_val = transform.get(key_map[kind], defaults[kind])  # type: ignore[arg-type]
+    value = float(raw_val)
+    if value == reset_val:
+        return None
+
+    behavior = "hold" if (kind == "long_press" and hold_until_release) else "pulse"
+    return (
+        ("number", "set_value", {"entity_id": target_entity_id, "value": value}),
+        behavior,
+    )
+
+
+# ---------------------------------------------------------------------------
 # Target-reached verification helpers
 # ---------------------------------------------------------------------------
 
